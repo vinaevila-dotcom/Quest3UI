@@ -1019,6 +1019,30 @@ function buildRoom() {
   art(-5.85, 2.3, -6.0, '#5e7f76', '#d5b98c', 1, 1.05, 1.3);
   art(6.55, 2.28, -5.45, null, null, 1, 1.3, 1.03, zhalTex);
 
+  /* meme gallery wall to the right of the sofa */
+  function memeTex(data, file) {
+    const src = (typeof data === 'string') ? data : file;
+    const t = new THREE.TextureLoader().load(src);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    return t;
+  }
+  const meme1 = memeTex(typeof MEME1_IMAGE === 'string' ? MEME1_IMAGE : null, 'assets/memewall1.jpg');
+  const meme2 = memeTex(typeof MEME2_IMAGE === 'string' ? MEME2_IMAGE : null, 'assets/memewall2.jpg');
+  const meme3 = memeTex(typeof MEME3_IMAGE === 'string' ? MEME3_IMAGE : null, 'assets/memewall3.jpg');
+  const meme4 = memeTex(typeof MEME4_IMAGE === 'string' ? MEME4_IMAGE : null, 'assets/memewall4.jpg');
+  const meme5 = memeTex(typeof MEME5_IMAGE === 'string' ? MEME5_IMAGE : null, 'assets/memewall5.jpg');
+
+  const wallR = 8.45;
+  function artAngle(a, y, w, h, tex) {
+    art(Math.sin(a) * wallR, y, -Math.cos(a) * wallR, null, null, 0, w, h, tex);
+  }
+  artAngle(1.03, 2.62, 0.60, 0.82, meme1);
+  artAngle(1.15, 2.62, 0.78, 0.69, meme2);
+  artAngle(1.27, 2.62, 0.54, 0.91, meme3);
+  artAngle(1.09, 1.75, 0.68, 0.68, meme4);
+  artAngle(1.21, 1.75, 0.62, 0.62, meme5);
+
   /* door */
   const door = new THREE.Group();
   door.position.set(-8.05, 0, -2.6);
