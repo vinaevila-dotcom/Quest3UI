@@ -472,6 +472,130 @@ function makeVerityBallTexture() {
   return t;
 }
 
+/* retail box artwork */
+function makeQuestBoxFront() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 592;
+  const c = cv.getContext('2d');
+
+  const g = c.createLinearGradient(0, 0, 0, 592);
+  g.addColorStop(0, '#faf8f4');
+  g.addColorStop(0.7, '#eeeae2');
+  g.addColorStop(1, '#e2ddd4');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 1024, 592);
+
+  /* headset illustration */
+  c.save();
+  c.translate(640, 150);
+  const bodyGrad = c.createLinearGradient(0, 0, 0, 250);
+  bodyGrad.addColorStop(0, '#ffffff');
+  bodyGrad.addColorStop(1, '#d9d6cf');
+  rr(c, 0, 0, 340, 236, 88);
+  c.fillStyle = bodyGrad;
+  c.fill();
+  c.strokeStyle = 'rgba(50,52,56,0.25)';
+  c.lineWidth = 5;
+  c.stroke();
+  c.beginPath();
+  c.arc(112, 118, 54, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(40,44,52,0.14)';
+  c.fill();
+  c.beginPath();
+  c.arc(228, 118, 54, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.arc(112, 118, 26, 0, Math.PI * 2);
+  c.fillStyle = '#23262d';
+  c.fill();
+  c.beginPath();
+  c.arc(228, 118, 26, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(40,44,52,0.3)';
+  c.lineWidth = 10;
+  c.beginPath();
+  c.moveTo(18, 66);
+  c.quadraticCurveTo(-40, 6, -18, -66);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(322, 66);
+  c.quadraticCurveTo(380, 6, 358, -66);
+  c.stroke();
+  c.restore();
+
+  c.fillStyle = '#2f3a4f';
+  c.font = '600 54px ' + FONT;
+  c.fillText('∞', 62, 116);
+  c.fillStyle = '#20242c';
+  c.font = '600 34px ' + FONT;
+  c.fillText('meta', 122, 108);
+
+  c.fillStyle = '#191b20';
+  c.font = '700 132px ' + FONT;
+  c.fillText('Quest 3', 60, 340);
+
+  c.fillStyle = 'rgba(35,38,44,0.58)';
+  c.font = '400 34px ' + FONT;
+  c.fillText('Mixed reality headset', 64, 398);
+
+  c.fillStyle = '#23262d';
+  c.fillRect(0, 492, 1024, 100);
+  c.fillStyle = '#f4f1ea';
+  c.font = '500 32px ' + FONT;
+  c.fillText('128 GB', 64, 552);
+  c.fillStyle = 'rgba(244,241,234,0.62)';
+  c.font = '400 26px ' + FONT;
+  c.fillText('Snapdragon XR2 Gen 2  ·  All-in-one', 260, 551);
+
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
+function makeQuestBoxTop() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 748;
+  const c = cv.getContext('2d');
+
+  const g = c.createLinearGradient(0, 0, 0, 748);
+  g.addColorStop(0, '#fbf9f5');
+  g.addColorStop(1, '#e5e0d7');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 1024, 748);
+
+  c.fillStyle = '#2f3a4f';
+  c.font = '600 90px ' + FONT;
+  c.textAlign = 'center';
+  c.fillText('∞ meta', 512, 190);
+
+  c.fillStyle = '#191b20';
+  c.font = '700 150px ' + FONT;
+  c.fillText('Quest 3', 512, 400);
+
+  c.fillStyle = 'rgba(35,38,44,0.55)';
+  c.font = '400 40px ' + FONT;
+  c.fillText('MIXED REALITY', 512, 488);
+
+  c.strokeStyle = 'rgba(35,38,44,0.22)';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(300, 560);
+  c.lineTo(724, 560);
+  c.stroke();
+
+  c.fillStyle = 'rgba(35,38,44,0.45)';
+  c.font = '400 28px ' + FONT;
+  c.fillText('128 GB  ·  Meta Quest 3', 512, 630);
+
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
 function makeWindowTexture() {
   const cv = document.createElement('canvas');
   cv.width = 1200;
@@ -725,10 +849,10 @@ function buildRoom() {
   verityBall.receiveShadow = true;
   sofa.add(verityBall);
 
-  /* coffee table */
+  /* coffee table — moved to the right of the sofa */
   const table = new THREE.Group();
-  table.position.set(1.05, 0, -2.7);
-  table.rotation.y = 0.08;
+  table.position.set(4.58, 0, -3.58);
+  table.rotation.y = -0.58;
   room.add(table);
   box(1.55, 0.07, 0.86, woodMat, 0, 0.43, 0, table);
   box(0.08, 0.4, 0.72, woodMat, -0.62, 0.21, 0, table);
@@ -749,6 +873,25 @@ function buildRoom() {
   for (let i = 0; i < 3; i++) {
     box(0.34, 0.045, 0.25, new THREE.MeshStandardMaterial({ color: bookColors[i], roughness: 0.8 }), -0.3, 0.49 + i * 0.046, 0.05, table);
   }
+
+  /* Meta Quest 3 retail box on the table */
+  const questBoxSide = new THREE.MeshStandardMaterial({ color: 0xe8e3da, roughness: 0.72 });
+  const questBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.3, 0.38),
+    [
+      questBoxSide,
+      questBoxSide,
+      new THREE.MeshStandardMaterial({ map: makeQuestBoxTop(), roughness: 0.62 }),
+      questBoxSide,
+      new THREE.MeshStandardMaterial({ map: makeQuestBoxFront(), roughness: 0.62 }),
+      questBoxSide
+    ]
+  );
+  questBox.position.set(0.28, 0.615, -0.16);
+  questBox.rotation.y = 0.05;
+  questBox.castShadow = true;
+  questBox.receiveShadow = true;
+  table.add(questBox);
 
   /* plant */
   const plant = new THREE.Group();
