@@ -224,6 +224,51 @@ function playClick(freq) { playTone(freq || 820, 0.05, 0.018, 'sine'); }
 function playOpen() { playTone(540, 0.06, 0.012, 'sine'); setTimeout(() => playTone(780, 0.07, 0.01, 'sine'), 45); }
 function playClose() { playTone(560, 0.055, 0.009, 'sine'); }
 
+function playScream() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const dur = 0.95;
+  const sr = audioCtx.sampleRate;
+
+  const buffer = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const p = i / data.length;
+    data[i] = (Math.random() * 2 - 1) * (1 - p * 0.65);
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(1500, now);
+  bp.frequency.exponentialRampToValueAtTime(320, now + dur);
+  bp.Q.value = 0.9;
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.0001, now);
+  ng.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+  ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  noise.connect(bp);
+  bp.connect(ng);
+  ng.connect(audioCtx.destination);
+  noise.start(now);
+  noise.stop(now + dur);
+
+  [920, 1380].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.22, now + 0.8);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(i ? 0.05 : 0.09, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.88);
+  });
+}
+
 let toastTimer = 0;
 function toast(text, ms) {
   if (typeof t === 'function') text = t(text);
@@ -663,7 +708,7 @@ function animate() {
   const t = clock.elapsedTime;
 
   updateCamera(dt);
-  updateBackFigure(t, dt, camera.rotation.y);
+  updateScare(t, dt, camera.rotation.y);
   updateWorld3D(t, dt);
   animatePanels(dt);
   scene.updateMatrixWorld(true);

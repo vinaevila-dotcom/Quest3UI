@@ -314,7 +314,7 @@ const CATS = [
 
 /* ---------------- three core ---------------- */
 
-let renderer, scene, camera, maxAniso, roomGroup, backFigure;
+let renderer, scene, camera, maxAniso, roomGroup, scarePlane;
 
 renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -687,105 +687,266 @@ function makeArtTexture(hueA, hueB, variant) {
 
 /* ---------------- room ---------------- */
 
-function buildBackFigure() {
-  const group = new THREE.Group();
-  group.position.set(0.18, 0, 1.8);
-  group.lookAt(0, 0, 0);
+/* ---------------- jumpscare ---------------- */
 
-  const skin = new THREE.MeshStandardMaterial({ color: 0x5b3a2a, roughness: 0.55, emissive: 0x1c0f09, emissiveIntensity: 0.35 });
-  const hoodie = new THREE.MeshStandardMaterial({ color: 0x191a1f, roughness: 0.92 });
-  const hoodieLight = new THREE.MeshStandardMaterial({ color: 0x23242a, roughness: 0.92 });
-  const jeans = new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: 0.95 });
-  const shoes = new THREE.MeshStandardMaterial({ color: 0xe8e5de, roughness: 0.6 });
-  const hair = new THREE.MeshStandardMaterial({ color: 0x0a0a0b, roughness: 0.9 });
-  const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
-  const eyeDark = new THREE.MeshBasicMaterial({ color: 0x050505 });
-  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x2c1812, roughness: 0.7 });
+const scareState = { active: false, t: 0, cooldown: 0, armed: true };
 
-  function add(geo, mat, x, y, z) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-    return m;
+function makeScareTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = 1024;
+  const c = cv.getContext('2d');
+
+  c.fillStyle = '#050506';
+  c.fillRect(0, 0, 1024, 1024);
+
+  const glow = c.createRadialGradient(512, 500, 40, 512, 500, 620);
+  glow.addColorStop(0, 'rgba(96,12,14,0.4)');
+  glow.addColorStop(0.55, 'rgba(38,6,8,0.18)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = glow;
+  c.fillRect(0, 0, 1024, 1024);
+
+  /* face */
+  const faceGrad = c.createRadialGradient(470, 420, 60, 512, 500, 420);
+  faceGrad.addColorStop(0, '#ded6c6');
+  faceGrad.addColorStop(0.55, '#b8ae9c');
+  faceGrad.addColorStop(1, '#6e665a');
+  c.beginPath();
+  c.ellipse(512, 500, 305, 372, 0, 0, Math.PI * 2);
+  c.fillStyle = faceGrad;
+  c.fill();
+
+  /* shading */
+  const shade = c.createLinearGradient(0, 130, 0, 900);
+  shade.addColorStop(0, 'rgba(255,255,255,0.08)');
+  shade.addColorStop(0.55, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.42)');
+  c.fillStyle = shade;
+  c.beginPath();
+  c.ellipse(512, 500, 305, 372, 0, 0, Math.PI * 2);
+  c.fill();
+
+  /* hair strands */
+  c.fillStyle = '#070707';
+  const rand = Math.random;
+  for (let i = 0; i < 46; i++) {
+    const a = (i / 46) * Math.PI * 2;
+    const x = 512 + Math.cos(a) * 300;
+    const y = 500 + Math.sin(a) * 366;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a + Math.PI / 2);
+    c.beginPath();
+    c.moveTo(-22, 0);
+    c.quadraticCurveTo(0, 90 + rand() * 150, 22, 0);
+    c.closePath();
+    c.fill();
+    c.restore();
   }
 
-  const torso = add(new THREE.CapsuleGeometry(0.185, 0.34, 8, 20), hoodie, 0, 1.2, 0);
-  torso.scale.z = 0.78;
-  add(new THREE.BoxGeometry(0.34, 0.18, 0.24), jeans, 0, 0.88, 0);
+  /* eyes */
+  function eye(cx, cy, tilt) {
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(tilt);
+    c.beginPath();
+    c.ellipse(0, 0, 92, 66, 0, 0, Math.PI * 2);
+    c.fillStyle = '#090504';
+    c.fill();
+    const g = c.createRadialGradient(0, 0, 6, 0, 0, 70);
+    g.addColorStop(0, 'rgba(120,10,10,0.55)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fill();
+    c.beginPath();
+    c.arc(6, 4, 7, 0, Math.PI * 2);
+    c.save();
+    c.shadowColor = '#ff2626';
+    c.shadowBlur = 26;
+    c.fillStyle = '#ff1f1f';
+    c.fill();
+    c.restore();
+    c.beginPath();
+    c.arc(6, 4, 2.2, 0, Math.PI * 2);
+    c.fillStyle = '#2a0000';
+    c.fill();
+    /* red veins */
+    c.strokeStyle = 'rgba(120,18,20,0.6)';
+    c.lineWidth = 3;
+    for (let k = 0; k < 4; k++) {
+      c.beginPath();
+      c.moveTo(-70 + k * 16, -46);
+      c.quadraticCurveTo(-30 + k * 8, -10, -8, 0);
+      c.stroke();
+    }
+    c.restore();
+  }
+  eye(397, 432, 0.1);
+  eye(627, 432, -0.1);
 
-  [-0.105, 0.105].forEach((x) => {
-    add(new THREE.CapsuleGeometry(0.075, 0.55, 6, 12), jeans, x, 0.48, 0);
-    add(new THREE.BoxGeometry(0.15, 0.08, 0.26), shoes, x, 0.04, 0.04);
+  /* nose */
+  c.fillStyle = 'rgba(30,20,18,0.85)';
+  c.beginPath();
+  c.moveTo(512, 500);
+  c.lineTo(478, 608);
+  c.quadraticCurveTo(512, 628, 546, 608);
+  c.closePath();
+  c.fill();
+
+  /* mouth */
+  c.beginPath();
+  c.moveTo(370, 700);
+  c.quadraticCurveTo(512, 640, 654, 700);
+  c.quadraticCurveTo(700, 820, 512, 880);
+  c.quadraticCurveTo(324, 820, 370, 700);
+  c.closePath();
+  c.fillStyle = '#100405';
+  c.fill();
+  c.strokeStyle = 'rgba(90,14,16,0.8)';
+  c.lineWidth = 6;
+  c.stroke();
+
+  /* teeth */
+  c.fillStyle = '#e9e2cf';
+  for (let i = 0; i < 7; i++) {
+    const x = 392 + i * 40;
+    c.beginPath();
+    c.moveTo(x, 708);
+    c.lineTo(x + 34, 708);
+    c.lineTo(x + 17, 762 + (i % 3) * 12);
+    c.closePath();
+    c.fill();
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = 410 + i * 40;
+    c.beginPath();
+    c.moveTo(x, 846);
+    c.lineTo(x + 32, 846);
+    c.lineTo(x + 16, 786 - (i % 3) * 10);
+    c.closePath();
+    c.fill();
+  }
+
+  /* cracks and blood */
+  c.strokeStyle = 'rgba(70,6,8,0.75)';
+  c.lineWidth = 4;
+  const cracks = [
+    [300, 300, 360, 420, 330, 520],
+    [720, 320, 670, 430, 700, 540],
+    [512, 600, 545, 650, 520, 690],
+    [430, 480, 380, 500, 365, 560],
+    [600, 500, 640, 540, 655, 590]
+  ];
+  cracks.forEach((p) => {
+    c.beginPath();
+    c.moveTo(p[0], p[1]);
+    c.quadraticCurveTo(p[2], p[3], p[4], p[5]);
+    c.stroke();
   });
 
-  [-1, 1].forEach((side) => {
-    const arm = add(new THREE.CapsuleGeometry(0.055, 0.48, 6, 12), hoodie, side * 0.255, 1.22, 0);
-    arm.rotation.z = side * 0.08;
-    add(new THREE.SphereGeometry(0.058, 16, 12), skin, side * 0.262, 0.93, 0.01);
-  });
+  c.fillStyle = 'rgba(110,8,10,0.55)';
+  for (let i = 0; i < 10; i++) {
+    const x = 360 + rand() * 300;
+    const y = 430 + rand() * 120;
+    c.beginPath();
+    c.ellipse(x, y, 2 + rand() * 4, 8 + rand() * 26, 0, 0, Math.PI * 2);
+    c.fill();
+  }
 
-  add(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 16), skin, 0, 1.57, 0);
-  const head = add(new THREE.SphereGeometry(0.12, 28, 20), skin, 0, 1.72, 0);
-  head.scale.set(1, 1.12, 0.94);
+  /* grain */
+  for (let i = 0; i < 9000; i++) {
+    c.fillStyle = 'rgba(255,255,255,' + (0.01 + Math.random() * 0.035) + ')';
+    c.fillRect(Math.random() * 1024, Math.random() * 1024, 1.2, 1.2);
+  }
 
-  const hairCap = add(new THREE.SphereGeometry(0.123, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 1.74, 0);
-  hairCap.scale.z = 0.98;
-
-  add(new THREE.SphereGeometry(0.022, 12, 10), skin, -0.118, 1.71, 0);
-  add(new THREE.SphereGeometry(0.022, 12, 10), skin, 0.118, 1.71, 0);
-
-  [-0.043, 0.043].forEach((x) => {
-    const eye = add(new THREE.SphereGeometry(0.021, 16, 12), eyeWhite, x, 1.745, 0.106);
-    eye.scale.z = 0.55;
-    add(new THREE.SphereGeometry(0.01, 12, 10), eyeDark, x, 1.745, 0.12);
-    add(new THREE.BoxGeometry(0.045, 0.007, 0.005), hair, x, 1.778, 0.112);
-  });
-
-  add(new THREE.SphereGeometry(0.017, 12, 10), skin, 0, 1.697, 0.12);
-  add(new THREE.BoxGeometry(0.062, 0.01, 0.006), mouthMat, 0, 1.652, 0.114);
-
-  const hood = add(new THREE.TorusGeometry(0.115, 0.032, 8, 20), hoodieLight, 0, 1.53, 0);
-  hood.rotation.x = Math.PI / 2;
-  add(new THREE.SphereGeometry(0.13, 18, 12), hoodieLight, 0, 1.56, -0.07).scale.set(0.95, 0.7, 0.55);
-
-  [-0.045, 0.045].forEach((x) => {
-    add(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xd8d4cb, roughness: 0.8 }), x, 1.4, 0.145);
-  });
-
-  const rim = new THREE.PointLight(0xaac6ff, 4.5, 4.5, 2);
-  rim.position.set(0, 2.6, 1.1);
-  group.add(rim);
-
-  return { group, head, torso, vis: 0, wasWant: false, seen: false };
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
 }
 
-function updateBackFigure(t, dt, yaw) {
-  if (!backFigure) return;
+function buildScarePlane() {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.25, 1.25),
+    new THREE.MeshBasicMaterial({
+      map: makeScareTexture(),
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false
+    })
+  );
+  mesh.position.set(0, 0, -0.45);
+  mesh.renderOrder = 250;
+  mesh.visible = false;
+  return mesh;
+}
+
+function updateScare(t, dt, yaw) {
+  if (!scarePlane) return;
+  if (!roomGroup || !roomGroup.visible) {
+    if (scareState.active || scarePlane.visible) {
+      scareState.active = false;
+      scarePlane.visible = false;
+      camera.position.x = 0;
+      camera.rotation.z = 0;
+    }
+    return;
+  }
   const fz = -Math.cos(yaw);
-  const want = fz > 0.22;
-  backFigure.vis = lerp(backFigure.vis, want ? 1 : 0, Math.min(1, dt * (want ? 9 : 6)));
-  const g = backFigure.group;
-  g.visible = backFigure.vis > 0.03;
-  if (!g.visible) {
-    backFigure.wasWant = false;
+  const lookingBack = fz > 0.32;
+
+  if (scareState.cooldown > 0) scareState.cooldown = Math.max(0, scareState.cooldown - dt);
+
+  if (!scareState.active) {
+    if (!lookingBack) scareState.armed = true;
+    if (lookingBack && scareState.armed && scareState.cooldown <= 0) {
+      scareState.active = true;
+      scareState.t = 0;
+      scareState.cooldown = 7;
+      scareState.armed = false;
+      scarePlane.visible = true;
+      scarePlane.material.opacity = 1;
+      if (typeof playScream === 'function') playScream();
+    }
+  }
+
+  if (!scareState.active) return;
+
+  scareState.t += dt;
+  const st = scareState.t;
+  let scale = 1.3;
+  let opacity = 1;
+
+  if (st < 0.12) {
+    scale = 0.3 + (st / 0.12) * 0.48;
+  } else if (st < 0.55) {
+    scale = 0.78 + Math.sin(st * 70) * 0.02;
+  } else if (st < 0.95) {
+    scale = 0.78 + (st - 0.55) * 0.28;
+    opacity = 1 - (st - 0.55) / 0.4;
+  } else {
+    scareState.active = false;
+    scarePlane.visible = false;
+    camera.position.x = 0;
+    camera.rotation.z = 0;
     return;
   }
 
-  g.scale.setScalar(0.72 + backFigure.vis * 0.28);
-  backFigure.head.rotation.y = Math.sin(t * 0.55) * 0.08;
-  backFigure.head.rotation.x = Math.sin(t * 0.34) * 0.03;
-  backFigure.torso.rotation.z = Math.sin(t * 0.45) * 0.012;
+  scarePlane.scale.setScalar(scale);
+  scarePlane.material.opacity = opacity;
+  scarePlane.position.x = (Math.random() - 0.5) * 0.03;
+  scarePlane.position.y = (Math.random() - 0.5) * 0.03;
 
-  if (want && !backFigure.wasWant && !backFigure.seen) {
-    backFigure.seen = true;
-    if (typeof playTone === 'function') {
-      playTone(72, 0.5, 0.04, 'sine');
-      setTimeout(() => playTone(108, 0.4, 0.03, 'triangle'), 90);
-    }
+  if (st < 0.72) {
+    camera.position.x = (Math.random() - 0.5) * 0.03;
+    camera.position.y = 1.6 + (Math.random() - 0.5) * 0.03;
+    camera.rotation.z = (Math.random() - 0.5) * 0.025;
+  } else {
+    camera.position.x = 0;
+    camera.rotation.z = 0;
   }
-  backFigure.wasWant = want;
 }
 
 function buildRoom() {
@@ -1216,11 +1377,9 @@ function buildRoom() {
   dust.name = 'dust';
   room.add(dust);
 
-  backFigure = buildBackFigure();
-  room.add(backFigure.group);
-  backFigure.group.visible = false;
-
   return room;
 }
 
 roomGroup = buildRoom();
+scarePlane = buildScarePlane();
+camera.add(scarePlane);
