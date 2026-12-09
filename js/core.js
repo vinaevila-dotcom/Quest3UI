@@ -426,76 +426,45 @@ function makeRugTexture() {
   return t;
 }
 
-/* decorative cushion with embroidered name */
-function makeVerityTexture() {
+/* Verity — yellow smiley ball that lives on the sofa */
+function makeVerityBallTexture() {
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 512;
+  cv.width = 1024;
+  cv.height = 512;
   const c = cv.getContext('2d');
 
   const g = c.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#dbcbae');
-  g.addColorStop(0.55, '#cfbd9f');
-  g.addColorStop(1, '#bda989');
+  g.addColorStop(0, '#ffd31c');
+  g.addColorStop(0.5, '#f7c500');
+  g.addColorStop(1, '#e7b100');
   c.fillStyle = g;
-  c.fillRect(0, 0, 512, 512);
+  c.fillRect(0, 0, 1024, 512);
 
-  for (let i = 0; i < 512; i += 4) {
-    c.fillStyle = 'rgba(255,255,255,0.028)';
-    c.fillRect(0, i, 512, 1);
-    c.fillStyle = 'rgba(88,66,42,0.03)';
-    c.fillRect(i, 0, 1, 512);
-  }
-  for (let i = 0; i < 2600; i++) {
-    c.fillStyle = 'rgba(96,72,46,' + (0.015 + Math.random() * 0.035) + ')';
-    c.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 1.4);
-  }
+  /* paint the face on the +Z side of the sphere (u = 0.25) */
+  const cx = 256;
+  const cy = 256;
 
-  c.strokeStyle = 'rgba(92,70,44,0.55)';
-  c.lineWidth = 3;
-  c.setLineDash([9, 8]);
-  rr(c, 36, 36, 440, 440, 18);
-  c.stroke();
-  c.setLineDash([]);
-  c.strokeStyle = 'rgba(92,70,44,0.22)';
-  c.lineWidth = 2;
-  rr(c, 54, 54, 404, 404, 14);
-  c.stroke();
-
-  c.fillStyle = 'rgba(78,58,36,0.75)';
-  c.fillRect(186, 172, 140, 2);
+  c.fillStyle = '#15130d';
   c.beginPath();
-  c.moveTo(256, 158);
-  c.lineTo(264, 172);
-  c.lineTo(256, 186);
-  c.lineTo(248, 172);
-  c.closePath();
+  c.ellipse(cx - 62, 214, 18, 34, 0, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.ellipse(cx + 62, 214, 18, 34, 0, 0, Math.PI * 2);
   c.fill();
 
-  const word = 'VERITY';
-  const font = '600 84px Georgia, "Times New Roman", serif';
-  c.font = font;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  const spacing = 15;
-  let total = 0;
-  const widths = [];
-  for (let i = 0; i < word.length; i++) {
-    const w = c.measureText(word.charAt(i)).width;
-    widths.push(w);
-    total += w;
-  }
-  total += spacing * (word.length - 1);
-  let x = (512 - total) / 2;
-  for (let i = 0; i < word.length; i++) {
-    c.fillStyle = 'rgba(70,52,32,0.24)';
-    c.fillText(word.charAt(i), x + widths[i] / 2, 274);
-    c.fillStyle = '#4e3a24';
-    c.fillText(word.charAt(i), x + widths[i] / 2, 270);
-    x += widths[i] + spacing;
-  }
+  c.strokeStyle = '#15130d';
+  c.lineWidth = 30;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx - 108, 288);
+  c.quadraticCurveTo(cx, 392, cx + 108, 288);
+  c.stroke();
 
-  c.fillStyle = 'rgba(78,58,36,0.7)';
-  c.fillRect(206, 334, 100, 2);
+  c.lineWidth = 1.5;
+  c.strokeStyle = 'rgba(255,255,255,0.5)';
+  c.beginPath();
+  c.ellipse(cx - 67, 204, 6, 12, 0, 0, Math.PI * 2);
+  c.stroke();
 
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -738,18 +707,23 @@ function buildRoom() {
   pillow.castShadow = true;
   sofa.add(pillow);
 
-  /* Verity cushion — embroidered name facing the room */
-  const verityFabric = new THREE.MeshStandardMaterial({ color: 0xcbb897, roughness: 0.96 });
-  const verityFace = new THREE.MeshStandardMaterial({ map: makeVerityTexture(), roughness: 0.94 });
-  const verityPillow = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.46, 0.14),
-    [verityFabric, verityFabric, verityFabric, verityFabric, verityFace, verityFabric]
+  /* Verity — yellow smiley ball sitting on the sofa */
+  const verityBall = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 64, 40),
+    new THREE.MeshPhysicalMaterial({
+      map: makeVerityBallTexture(),
+      roughness: 0.34,
+      metalness: 0,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.32
+    })
   );
-  verityPillow.position.set(-0.52, 0.79, -0.14);
-  verityPillow.rotation.set(-0.14, 0.03, -0.05);
-  verityPillow.castShadow = true;
-  verityPillow.receiveShadow = true;
-  sofa.add(verityPillow);
+  verityBall.name = 'verityBall';
+  verityBall.position.set(-0.55, 0.855, 0.1);
+  verityBall.rotation.y = 0.02;
+  verityBall.castShadow = true;
+  verityBall.receiveShadow = true;
+  sofa.add(verityBall);
 
   /* coffee table */
   const table = new THREE.Group();
