@@ -849,19 +849,25 @@ function buildRoom() {
   shelf.add(shelfVase);
 
   /* artwork */
-  function art(x, y, z, hueA, hueB, variant, w, h) {
+  function art(x, y, z, hueA, hueB, variant, w, h, map) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.lookAt(0, y, 0);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.045), new THREE.MeshStandardMaterial({ color: 0x2a2722, roughness: 0.5 }));
     frame.castShadow = true;
     g.add(frame);
-    const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: makeArtTexture(hueA, hueB, variant) }));
+    const canvas = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: map || makeArtTexture(hueA, hueB, variant) })
+    );
     canvas.position.z = 0.026;
     g.add(canvas);
     room.add(g);
   }
-  art(4.55, 2.25, -7.15, '#c77b58', '#7c93a8', 0, 1.15, 1.45);
+  const oguzokTex = new THREE.TextureLoader().load('assets/oguzok.jpg');
+  oguzokTex.colorSpace = THREE.SRGBColorSpace;
+  oguzokTex.anisotropy = maxAniso;
+  art(4.55, 2.25, -7.15, null, null, 0, 1.6, 1.0, oguzokTex);
   art(-5.85, 2.3, -6.0, '#5e7f76', '#d5b98c', 1, 1.05, 1.3);
 
   /* door */
