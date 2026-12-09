@@ -868,8 +868,13 @@ function buildRoom() {
   const oguzokTex = new THREE.TextureLoader().load(oguzokSrc);
   oguzokTex.colorSpace = THREE.SRGBColorSpace;
   oguzokTex.anisotropy = maxAniso;
+  const zhalSrc = (typeof ZHAL_IMAGE === 'string') ? ZHAL_IMAGE : 'assets/zhal.png';
+  const zhalTex = new THREE.TextureLoader().load(zhalSrc);
+  zhalTex.colorSpace = THREE.SRGBColorSpace;
+  zhalTex.anisotropy = maxAniso;
   art(4.55, 2.25, -7.15, null, null, 0, 1.6, 1.0, oguzokTex);
   art(-5.85, 2.3, -6.0, '#5e7f76', '#d5b98c', 1, 1.05, 1.3);
+  art(6.55, 2.28, -5.45, null, null, 1, 1.3, 1.03, zhalTex);
 
   /* door */
   const door = new THREE.Group();
