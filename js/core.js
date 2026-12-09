@@ -864,7 +864,8 @@ function buildRoom() {
     g.add(canvas);
     room.add(g);
   }
-  const oguzokTex = new THREE.TextureLoader().load('assets/oguzok.jpg');
+  const oguzokSrc = (typeof OGUZOK_IMAGE === 'string') ? OGUZOK_IMAGE : 'assets/oguzok.jpg';
+  const oguzokTex = new THREE.TextureLoader().load(oguzokSrc);
   oguzokTex.colorSpace = THREE.SRGBColorSpace;
   oguzokTex.anisotropy = maxAniso;
   art(4.55, 2.25, -7.15, null, null, 0, 1.6, 1.0, oguzokTex);
