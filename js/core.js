@@ -314,7 +314,7 @@ const CATS = [
 
 /* ---------------- three core ---------------- */
 
-let renderer, scene, camera, maxAniso, roomGroup;
+let renderer, scene, camera, maxAniso, roomGroup, backFigure;
 
 renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -686,6 +686,107 @@ function makeArtTexture(hueA, hueB, variant) {
 }
 
 /* ---------------- room ---------------- */
+
+function buildBackFigure() {
+  const group = new THREE.Group();
+  group.position.set(0.18, 0, 1.8);
+  group.lookAt(0, 0, 0);
+
+  const skin = new THREE.MeshStandardMaterial({ color: 0x5b3a2a, roughness: 0.55, emissive: 0x1c0f09, emissiveIntensity: 0.35 });
+  const hoodie = new THREE.MeshStandardMaterial({ color: 0x191a1f, roughness: 0.92 });
+  const hoodieLight = new THREE.MeshStandardMaterial({ color: 0x23242a, roughness: 0.92 });
+  const jeans = new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: 0.95 });
+  const shoes = new THREE.MeshStandardMaterial({ color: 0xe8e5de, roughness: 0.6 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x0a0a0b, roughness: 0.9 });
+  const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
+  const eyeDark = new THREE.MeshBasicMaterial({ color: 0x050505 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x2c1812, roughness: 0.7 });
+
+  function add(geo, mat, x, y, z) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  }
+
+  const torso = add(new THREE.CapsuleGeometry(0.185, 0.34, 8, 20), hoodie, 0, 1.2, 0);
+  torso.scale.z = 0.78;
+  add(new THREE.BoxGeometry(0.34, 0.18, 0.24), jeans, 0, 0.88, 0);
+
+  [-0.105, 0.105].forEach((x) => {
+    add(new THREE.CapsuleGeometry(0.075, 0.55, 6, 12), jeans, x, 0.48, 0);
+    add(new THREE.BoxGeometry(0.15, 0.08, 0.26), shoes, x, 0.04, 0.04);
+  });
+
+  [-1, 1].forEach((side) => {
+    const arm = add(new THREE.CapsuleGeometry(0.055, 0.48, 6, 12), hoodie, side * 0.255, 1.22, 0);
+    arm.rotation.z = side * 0.08;
+    add(new THREE.SphereGeometry(0.058, 16, 12), skin, side * 0.262, 0.93, 0.01);
+  });
+
+  add(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 16), skin, 0, 1.57, 0);
+  const head = add(new THREE.SphereGeometry(0.12, 28, 20), skin, 0, 1.72, 0);
+  head.scale.set(1, 1.12, 0.94);
+
+  const hairCap = add(new THREE.SphereGeometry(0.123, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 1.74, 0);
+  hairCap.scale.z = 0.98;
+
+  add(new THREE.SphereGeometry(0.022, 12, 10), skin, -0.118, 1.71, 0);
+  add(new THREE.SphereGeometry(0.022, 12, 10), skin, 0.118, 1.71, 0);
+
+  [-0.043, 0.043].forEach((x) => {
+    const eye = add(new THREE.SphereGeometry(0.021, 16, 12), eyeWhite, x, 1.745, 0.106);
+    eye.scale.z = 0.55;
+    add(new THREE.SphereGeometry(0.01, 12, 10), eyeDark, x, 1.745, 0.12);
+    add(new THREE.BoxGeometry(0.045, 0.007, 0.005), hair, x, 1.778, 0.112);
+  });
+
+  add(new THREE.SphereGeometry(0.017, 12, 10), skin, 0, 1.697, 0.12);
+  add(new THREE.BoxGeometry(0.062, 0.01, 0.006), mouthMat, 0, 1.652, 0.114);
+
+  const hood = add(new THREE.TorusGeometry(0.115, 0.032, 8, 20), hoodieLight, 0, 1.53, 0);
+  hood.rotation.x = Math.PI / 2;
+  add(new THREE.SphereGeometry(0.13, 18, 12), hoodieLight, 0, 1.56, -0.07).scale.set(0.95, 0.7, 0.55);
+
+  [-0.045, 0.045].forEach((x) => {
+    add(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0xd8d4cb, roughness: 0.8 }), x, 1.4, 0.145);
+  });
+
+  const rim = new THREE.PointLight(0xaac6ff, 4.5, 4.5, 2);
+  rim.position.set(0, 2.6, 1.1);
+  group.add(rim);
+
+  return { group, head, torso, vis: 0, wasWant: false, seen: false };
+}
+
+function updateBackFigure(t, dt, yaw) {
+  if (!backFigure) return;
+  const fz = -Math.cos(yaw);
+  const want = fz > 0.22;
+  backFigure.vis = lerp(backFigure.vis, want ? 1 : 0, Math.min(1, dt * (want ? 9 : 6)));
+  const g = backFigure.group;
+  g.visible = backFigure.vis > 0.03;
+  if (!g.visible) {
+    backFigure.wasWant = false;
+    return;
+  }
+
+  g.scale.setScalar(0.72 + backFigure.vis * 0.28);
+  backFigure.head.rotation.y = Math.sin(t * 0.55) * 0.08;
+  backFigure.head.rotation.x = Math.sin(t * 0.34) * 0.03;
+  backFigure.torso.rotation.z = Math.sin(t * 0.45) * 0.012;
+
+  if (want && !backFigure.wasWant && !backFigure.seen) {
+    backFigure.seen = true;
+    if (typeof playTone === 'function') {
+      playTone(72, 0.5, 0.04, 'sine');
+      setTimeout(() => playTone(108, 0.4, 0.03, 'triangle'), 90);
+    }
+  }
+  backFigure.wasWant = want;
+}
 
 function buildRoom() {
   const room = new THREE.Group();
@@ -1114,6 +1215,10 @@ function buildRoom() {
   );
   dust.name = 'dust';
   room.add(dust);
+
+  backFigure = buildBackFigure();
+  room.add(backFigure.group);
+  backFigure.group.visible = false;
 
   return room;
 }

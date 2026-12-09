@@ -663,6 +663,7 @@ function animate() {
   const t = clock.elapsedTime;
 
   updateCamera(dt);
+  updateBackFigure(t, dt, camera.rotation.y);
   updateWorld3D(t, dt);
   animatePanels(dt);
   scene.updateMatrixWorld(true);
