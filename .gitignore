@@ -1,0 +1,27 @@
+# Temporary and OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+*.tmp
+*.temp
+
+# Working notes
+_strings.txt
+_dyn.txt
+
+# Dependencies / build output (not used here)
+node_modules/
+dist/
+build/
+.cache/
+
+# Media dumps
+videos/
+*.mp4
+*.webm
+*.mov
+
+# Editor folders
+.vscode/
+.idea/

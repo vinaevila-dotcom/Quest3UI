@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta Quest 3 — интерфейс (демо)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171b24'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white'%3E%E2%88%9E%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #0a0b0e; }
+  body {
+    font-family: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, -apple-system, Arial, sans-serif;
+    color: #fff; user-select: none; -webkit-user-select: none;
+  }
+  canvas { display: block; touch-action: none; }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 5; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.30) 100%),
+      linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 82%, rgba(0,0,0,0.25) 100%);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(circle at 50% 40%, #141822 0%, #08090c 65%);
+    transition: opacity .55s ease;
+  }
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  #loader .mark { font-size: 46px; line-height: 1; opacity: .92; letter-spacing: -2px; }
+  #loader .spin {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.14); border-top-color: rgba(255,255,255,.9);
+    animation: spin 0.9s linear infinite;
+  }
+  #loader .label { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+  #loader .err { max-width: 440px; text-align: center; font-size: 14px; line-height: 1.5; color: #ffb4b4; padding: 0 24px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #intro {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: rgba(5,6,9,.42); backdrop-filter: blur(13px) saturate(.9);
+    transition: opacity .45s ease, visibility .45s ease;
+  }
+  #intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .card {
+    width: min(470px, 92vw); padding: 34px 34px 26px; border-radius: 30px;
+    background: linear-gradient(180deg, rgba(30,34,44,.94), rgba(13,15,20,.96));
+    border: 1px solid rgba(255,255,255,.11);
+    box-shadow: 0 40px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .logo {
+    width: 58px; height: 58px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 600; line-height: 1; letter-spacing: -4px; padding-right: 4px;
+    background: linear-gradient(160deg, #ffffff, #b9c7dd); color: #0a0d14;
+    box-shadow: 0 10px 26px rgba(110,160,255,.22);
+  }
+  .card h1 { margin: 22px 0 6px; font-size: 34px; font-weight: 650; letter-spacing: .2px; }
+  .card .lead { margin: 0; font-size: 15px; color: rgba(255,255,255,.55); }
+  .controls {
+    margin-top: 26px; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px;
+    font-size: 13.5px; color: rgba(255,255,255,.72); align-items: center;
+  }
+  kbd {
+    display: inline-block; min-width: 44px; text-align: center; font-family: inherit; font-size: 12px;
+    padding: 4px 9px; border-radius: 8px; color: #fff; white-space: nowrap;
+    background: rgba(255,255,255,.075); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 1px 0 rgba(255,255,255,.05) inset;
+  }
+  #startBtn {
+    width: 100%; height: 52px; margin-top: 28px; border: 0; border-radius: 26px; cursor: pointer;
+    background: #fff; color: #0a0b0f; font-family: inherit; font-size: 15px; font-weight: 650; letter-spacing: .2px;
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+  #startBtn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(255,255,255,.16); }
+  #startBtn:active { transform: translateY(0) scale(.99); }
+  .fine { margin: 16px 0 0; font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,.30); }
+
+  #help {
+    position: fixed; left: 22px; top: 22px; z-index: 15; width: 300px; padding: 18px 20px 16px;
+    border-radius: 20px; background: rgba(13,16,22,.82); border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 20px 50px rgba(0,0,0,.4); backdrop-filter: blur(14px);
+    font-size: 13px; transition: opacity .25s ease, transform .25s ease;
+  }
+  #help.hidden { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  #help h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); font-weight: 600; }
+  #help .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; color: rgba(255,255,255,.75); }
+  #help .row kbd { min-width: auto; }
+  #help .note { margin-top: 10px; font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,.34); }
+
+  #hint {
+    position: fixed; right: 22px; top: 22px; z-index: 12; padding: 8px 14px; border-radius: 999px;
+    background: rgba(13,16,22,.62); border: 1px solid rgba(255,255,255,.10); backdrop-filter: blur(10px);
+    font-size: 12.5px; color: rgba(255,255,255,.6); letter-spacing: .1px; cursor: pointer;
+  }
+  #toast {
+    position: fixed; left: 50%; bottom: 4.5%; z-index: 35; transform: translate(-50%, 12px);
+    padding: 12px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+    background: rgba(11,13,18,.92); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 18px 40px rgba(0,0,0,.45); backdrop-filter: blur(12px);
+    font-size: 14px; color: rgba(255,255,255,.9); white-space: nowrap; max-width: 90vw;
+    overflow: hidden; text-overflow: ellipsis; transition: opacity .22s ease, transform .22s ease;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="mark">∞</div>
+  <div class="spin"></div>
+  <div class="label" id="loaderLabel">Загрузка интерфейса</div>
+</div>
+
+<div id="vignette"></div>
+
+<div id="intro">
+  <div class="card">
+    <div class="logo">∞</div>
+    <h1>Meta Quest 3</h1>
+    <p class="lead" id="introLead">Интерактивный макет интерфейса</p>
+    <div class="controls">
+      <kbd id="kbdMouse">Мышь</kbd><span id="ctrlMouse">двигать виртуальную руку</span>
+      <kbd id="kbdClick">ЛКМ</kbd><span id="ctrlClick">щипок и нажатие</span>
+      <kbd id="kbdArrows">← ↑ ↓ →</kbd><span id="ctrlArrows">поворот камеры</span>
+      <kbd id="kbdLibrary">L</kbd><span id="ctrlLibrary">библиотека приложений</span>
+      <kbd id="kbdQuick">Q</kbd><span id="ctrlQuick">быстрые настройки</span>
+    </div>
+    <button id="startBtn">Войти в интерфейс</button>
+    <p class="fine" id="introFine">Неофициальная демонстрация для знакомства с интерфейсом. Meta Quest — продукт Meta Platforms, Inc.</p>
+  </div>
+</div>
+
+<div id="help" class="hidden">
+  <h2 id="helpTitle">Управление</h2>
+  <div class="row"><span id="helpMove">Двигать руку</span><kbd id="helpMouse">Мышь</kbd></div>
+  <div class="row"><span id="helpPinch">Щипок / нажать</span><kbd id="helpLmb">ЛКМ</kbd></div>
+  <div class="row"><span id="helpCamera">Повернуть камеру</span><kbd id="helpArrows">Стрелки</kbd></div>
+  <div class="row"><span id="helpLibrary">Библиотека</span><kbd>L</kbd></div>
+  <div class="row"><span id="helpQuick">Быстрые настройки</span><kbd>Q</kbd></div>
+  <div class="row"><span id="helpClose">Закрыть панель</span><kbd>Esc</kbd></div>
+  <div class="note" id="helpNote">Наведите руку на элемент и щёлкните. Закройте это окно клавишей H.</div>
+</div>
+
+<div id="hint">H — управление</div>
+<div id="toast"></div>
+
+<script src="vendor/three.min.js" onerror="document.getElementById('loader').innerHTML='<div class=&quot;err&quot;>Не найден vendor/three.min.js.<br>Проверьте, что папка vendor лежит рядом с index.html.</div>'"></script>
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/worlds3d.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
